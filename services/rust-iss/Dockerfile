@@ -1,6 +1,11 @@
 # Build stage
 FROM rust:slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config \
+    libssl-dev \
+    libpq-dev \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # кэш зависимостей
@@ -13,7 +18,10 @@ RUN cargo build --release
 
 # Runtime stage
 FROM debian:12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 ENV RUST_LOG=info
 WORKDIR /app
 COPY --from=build /app/target/release/rust_iss /usr/local/bin/rust_iss
