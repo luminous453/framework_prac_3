@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand-lg navbar-dark mb-4">
   <div class="container-fluid">
-    <a class="navbar-brand" href="/dashboard">🚀 ISS/OSDR Dashboard</a>
+    <a class="navbar-brand" href="/dashboard">ISS/OSDR Dashboard</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -29,6 +29,11 @@
         <li class="nav-item">
           <a class="nav-link <%= typeof page !== 'undefined' && page === 'astro' ? 'active' : '' %>" href="/astro">
             Astro Events
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link <%= typeof page !== 'undefined' && page === 'legacy' ? 'active' : '' %>" href="/legacy">
+            Legacy CSV
           </a>
         </li>
       </ul>

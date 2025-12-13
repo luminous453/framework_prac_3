@@ -15,7 +15,7 @@
     <!-- Hero Section -->
     <div class="fade-in mb-4 text-center">
       <h1 class="display-3 text-white mb-3">
-        🚀 ISS/OSDR Dashboard
+        ISS/OSDR Dashboard
       </h1>
       <p class="lead text-white-50">Мониторинг космических данных в реальном времени</p>
     </div>
@@ -26,7 +26,7 @@
         <a href="/iss" class="text-decoration-none">
           <div class="card h-100 text-center">
             <div class="card-body">
-              <div class="display-4 mb-3">🛰️</div>
+              <div class="display-6 mb-3">ISS</div>
               <h5 class="card-title">МКС</h5>
               <p class="card-text text-muted">Мониторинг положения и движения</p>
             </div>
@@ -37,7 +37,7 @@
         <a href="/jwst" class="text-decoration-none">
           <div class="card h-100 text-center">
             <div class="card-body">
-              <div class="display-4 mb-3">🔭</div>
+              <div class="display-6 mb-3">JWST</div>
               <h5 class="card-title">JWST</h5>
               <p class="card-text text-muted">Галерея изображений телескопа</p>
             </div>
@@ -48,7 +48,7 @@
         <a href="/osdr" class="text-decoration-none">
           <div class="card h-100 text-center">
             <div class="card-body">
-              <div class="display-4 mb-3">🧬</div>
+              <div class="display-6 mb-3">OSDR</div>
               <h5 class="card-title">OSDR</h5>
               <p class="card-text text-muted">Научные datasets NASA</p>
             </div>
@@ -59,7 +59,7 @@
         <a href="/astro" class="text-decoration-none">
           <div class="card h-100 text-center">
             <div class="card-body">
-              <div class="display-4 mb-3">🌟</div>
+              <div class="display-6 mb-3">ASTRO</div>
               <h5 class="card-title">Astro Events</h5>
               <p class="card-text text-muted">Астрономические события</p>
             </div>
@@ -70,19 +70,19 @@
     <!-- Live Metrics -->
     <div class="stats-grid slide-in-left">
       <div class="metric-card">
-        <div class="metric-label">🚀 Скорость МКС</div>
+        <div class="metric-label">Скорость МКС</div>
         <div class="metric-value"><%= (iss.payload && iss.payload.velocity) ? Number(iss.payload.velocity).toLocaleString() : '—' %> км/ч</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">📡 Высота МКС</div>
+        <div class="metric-label">Высота МКС</div>
         <div class="metric-value"><%= (iss.payload && iss.payload.altitude) ? Number(iss.payload.altitude).toLocaleString() : '—' %> км</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">🌍 Широта</div>
+        <div class="metric-label">Широта</div>
         <div class="metric-value"><%= (iss.payload && iss.payload.latitude) ? Number(iss.payload.latitude).toFixed(2) : '—' %>°</div>
       </div>
       <div class="metric-card">
-        <div class="metric-label">🗺️ Долгота</div>
+        <div class="metric-label">Долгота</div>
         <div class="metric-value"><%= (iss.payload && iss.payload.longitude) ? Number(iss.payload.longitude).toFixed(2) : '—' %>°</div>
       </div>
     </div>

@@ -80,7 +80,7 @@
     <!-- Header -->
     <div class="fade-in mb-4">
       <h1 class="display-4 text-white mb-2">
-        🔭 JWST Галерея
+        JWST Галерея
       </h1>
       <p class="text-white-50">Изображения с космического телескопа Джеймса Уэбба</p>
     </div>
@@ -132,7 +132,7 @@
 
           <div class="filter-item">
             <button class="btn btn-primary w-100" onclick="loadImages()" style="margin-top: 2rem;">
-              🔍 Поиск
+              Поиск
             </button>
           </div>
         </div>
@@ -200,8 +200,8 @@
       document.getElementById('programGroup').style.display = value === 'program' ? '' : 'none';
     });
 
-    // Load initial images
-    loadImages();
+    // Load initial images with error handling
+    loadImages().catch(err => console.error('Failed to load images:', err));
   });
 
   async function loadImages() {
@@ -228,7 +228,18 @@
     loading.style.display = 'block';
 
     try {
-      const response = await fetch(`/api/jwst/feed?${params}`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+      
+      const response = await fetch(`/api/jwst/feed?${params}`, {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       const data = await response.json();
 
       currentData = data.items || [];

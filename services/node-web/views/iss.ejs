@@ -21,6 +21,65 @@
       <p class="text-white-50">Мониторинг положения и движения МКС в реальном времени</p>
     </div>
 
+    <!-- Project Sections -->
+    <div class="card mb-4 fade-in" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <div class="card-body">
+        <h5 class="text-white mb-3">Разделы проекта</h5>
+        <div class="row g-3">
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="/iss" class="text-decoration-none">
+              <div class="card h-100 text-center hover-lift">
+                <div class="card-body py-3">
+                  <h6 class="card-title mb-1">МКС</h6>
+                  <small class="text-muted">Мониторинг</small>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="/jwst" class="text-decoration-none">
+              <div class="card h-100 text-center hover-lift">
+                <div class="card-body py-3">
+                  <h6 class="card-title mb-1">JWST</h6>
+                  <small class="text-muted">Галерея</small>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="/osdr" class="text-decoration-none">
+              <div class="card h-100 text-center hover-lift">
+                <div class="card-body py-3">
+                  <h6 class="card-title mb-1">OSDR</h6>
+                  <small class="text-muted">Datasets</small>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="/astro" class="text-decoration-none">
+              <div class="card h-100 text-center hover-lift">
+                <div class="card-body py-3">
+                  <h6 class="card-title mb-1">Astro</h6>
+                  <small class="text-muted">События</small>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="/legacy" class="text-decoration-none">
+              <div class="card h-100 text-center hover-lift">
+                <div class="card-body py-3">
+                  <h6 class="card-title mb-1">Legacy</h6>
+                  <small class="text-muted">CSV</small>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Metrics -->
     <div class="stats-grid fade-in">
       <div class="metric-card">
@@ -46,7 +105,7 @@
       <div class="col-lg-8 slide-in-left">
         <div class="card">
           <div class="card-header">
-            <h5 class="mb-0">🌍 Текущее положение</h5>
+            <h5 class="mb-0">Текущее положение</h5>
           </div>
           <div class="card-body">
             <div id="map" style="height: 500px;"></div>
@@ -57,7 +116,7 @@
       <div class="col-lg-4 slide-in-right">
         <div class="card mb-3">
           <div class="card-header">
-            <h5 class="mb-0">📈 Скорость</h5>
+            <h5 class="mb-0">Скорость</h5>
           </div>
           <div class="card-body">
             <canvas id="speedChart" height="200"></canvas>
@@ -66,7 +125,7 @@
 
         <div class="card">
           <div class="card-header">
-            <h5 class="mb-0">📊 Высота</h5>
+            <h5 class="mb-0">Высота</h5>
           </div>
           <div class="card-body">
             <canvas id="altChart" height="200"></canvas>
@@ -78,7 +137,7 @@
     <!-- History Table -->
     <div class="card fade-in">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">📜 История позиций МКС</h5>
+        <h5 class="mb-0">История позиций МКС</h5>
         <button class="btn btn-sm btn-light" onclick="issTable.reset()">
           <i class="bi bi-arrow-clockwise"></i> Сбросить фильтры
         </button>
@@ -215,17 +274,30 @@
       dateToId: 'dateTo'
     });
 
-    // Load data
-    await loadISSData();
-    await loadISSHistory();
+    // Load data with timeout protection
+    loadISSData().catch(err => console.error('Failed to load ISS data:', err));
+    loadISSHistory().catch(err => console.error('Failed to load ISS history:', err));
 
     // Auto-refresh every 15 seconds
-    setInterval(loadISSData, 15000);
+    setInterval(() => {
+      loadISSData().catch(err => console.error('Refresh failed:', err));
+    }, 15000);
   });
 
   async function loadISSData() {
     try {
-      const response = await fetch('/api/iss/last');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      
+      const response = await fetch('/api/iss/last', { 
+        signal: controller.signal 
+      });
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       const data = await response.json();
 
       if (data.payload) {
@@ -266,12 +338,28 @@
       }
     } catch (error) {
       console.error('Error loading ISS data:', error);
+      // Set default values on error
+      document.getElementById('iss-speed').textContent = 'N/A';
+      document.getElementById('iss-altitude').textContent = 'N/A';
+      document.getElementById('iss-lat').textContent = 'N/A';
+      document.getElementById('iss-lon').textContent = 'N/A';
     }
   }
 
   async function loadISSHistory() {
     try {
-      const response = await fetch('/api/iss/trend?limit=500');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      
+      const response = await fetch('/api/iss/trend?limit=500', {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
       const data = await response.json();
 
       if (data.points && data.points.length > 0) {

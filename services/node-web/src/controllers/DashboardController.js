@@ -51,6 +51,21 @@ class DashboardController {
     }
   }
 
+  async issDashboard(req, res) {
+    try {
+      res.render('iss', { 
+        title: 'ISS Monitoring', 
+        page: 'iss' 
+      });
+    } catch (error) {
+      console.error('[Dashboard] Error:', error);
+      res.status(500).render('error', {
+        title: 'Error',
+        message: 'Failed to load ISS dashboard'
+      });
+    }
+  }
+
   async jwstFeed(req, res) {
     try {
       const source = req.query.source || 'jpg';

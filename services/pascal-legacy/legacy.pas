@@ -3,7 +3,7 @@ program LegacyCSV;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, DateUtils, Process;
+  SysUtils, DateUtils, Unix, BaseUnix;
 
 function GetEnvDef(const name, def: string): string;
 var v: string;
@@ -22,20 +22,54 @@ var
   outDir, fn, fullpath, pghost, pgport, pguser, pgpass, pgdb, copyCmd: string;
   f: TextFile;
   ts: string;
+  i: Integer;
+  timestamp: Int64;
+  voltage, temp: Double;
+  isActive: Boolean;
+  status: string;
 begin
   outDir := GetEnvDef('CSV_OUT_DIR', '/data/csv');
   ts := FormatDateTime('yyyymmdd_hhnnss', Now);
   fn := 'telemetry_' + ts + '.csv';
   fullpath := IncludeTrailingPathDelimiter(outDir) + fn;
 
-  // write CSV
+  // write CSV with improved format
   AssignFile(f, fullpath);
   Rewrite(f);
-  Writeln(f, 'recorded_at,voltage,temp,source_file');
-  Writeln(f, FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + ',' +
-             FormatFloat('0.00', RandFloat(3.2, 12.6)) + ',' +
-             FormatFloat('0.00', RandFloat(-50.0, 80.0)) + ',' +
-             fn);
+  
+  // CSV Header with all data types
+  Writeln(f, 'timestamp,recorded_at,voltage,temp,is_active,status,source_file');
+  
+  // Generate 10 rows of telemetry data
+  for i := 1 to 10 do
+  begin
+    // Timestamp (Unix time in seconds)
+    timestamp := DateTimeToUnix(Now - (i * 0.01)); // slight time offset
+    
+    // Numeric values
+    voltage := RandFloat(3.2, 12.6);
+    temp := RandFloat(-50.0, 80.0);
+    
+    // Boolean (TRUE/FALSE)
+    isActive := (Random(100) > 30); // 70% chance of being active
+    
+    // String status
+    if isActive then
+      status := 'NORMAL'
+    else
+      status := 'WARNING';
+    
+    // Write row: timestamp, datetime, numbers, boolean, text
+    Writeln(f, 
+      IntToStr(timestamp) + ',' +                                    // Timestamp
+      FormatDateTime('yyyy-mm-dd hh:nn:ss', Now - (i * 0.01)) + ',' + // DateTime
+      FormatFloat('0.00', voltage) + ',' +                            // Number
+      FormatFloat('0.00', temp) + ',' +                               // Number
+      UpperCase(BoolToStr(isActive, True)) + ',' +                    // Boolean (TRUE/FALSE)
+      status + ',' +                                                   // String
+      fn);                                                             // String
+  end;
+  
   CloseFile(f);
 
   // COPY into Postgres
@@ -47,12 +81,10 @@ begin
 
   // Use psql with COPY FROM PROGRAM for simplicity
   // Here we call psql reading from file
-  copyCmd := 'psql "host=' + pghost + ' port=' + pgport + ' user=' + pguser + ' dbname=' + pgdb + '" ' +
-             '-c "\copy telemetry_legacy(recorded_at, voltage, temp, source_file) FROM ''' + fullpath + ''' WITH (FORMAT csv, HEADER true)"';
-  // Mask password via env
-  SetEnvironmentVariable('PGPASSWORD', pgpass);
+  copyCmd := 'PGPASSWORD=' + pgpass + ' psql -h ' + pghost + ' -p ' + pgport + ' -U ' + pguser + ' -d ' + pgdb + 
+             ' -c "\copy telemetry_legacy(timestamp, recorded_at, voltage, temp, is_active, status, source_file) FROM ''' + fullpath + ''' WITH (FORMAT csv, HEADER true)"';
   // Execute
-  fpSystem(copyCmd);
+  FpSystem(copyCmd);
 end;
 
 var period: Integer;

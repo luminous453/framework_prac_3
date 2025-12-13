@@ -178,6 +178,25 @@ body {
   padding: 1.5rem;
 }
 
+/* Hover Lift Effect */
+.hover-lift {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.hover-lift:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.15);
+}
+
+.hover-lift .card-body {
+  transition: all 0.2s ease;
+}
+
+.hover-lift:hover .card-body {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+}
+
 /* Metric Cards */
 .metric-card {
   background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);

@@ -7,20 +7,22 @@ const ProxyController = require('../controllers/ProxyController');
 const OsdrController = require('../controllers/OsdrController');
 const AstroController = require('../controllers/AstroController');
 const CmsController = require('../controllers/CmsController');
+const LegacyController = require('../controllers/LegacyController');
 
 // Validators
 const { jwstFeedValidator, osdrListValidator } = require('../validators/jwstValidator');
 const { astroEventsValidator } = require('../validators/astroValidator');
 
-// Root redirect
-router.get('/', (req, res) => res.redirect('/dashboard'));
+// Root redirect to ISS (main dashboard)
+router.get('/', (req, res) => DashboardController.issDashboard(req, res));
 
 // Dashboard pages
-router.get('/dashboard', (req, res) => DashboardController.index(req, res));
-router.get('/iss', (req, res) => res.render('iss', { title: 'ISS Monitoring', page: 'iss' }));
+router.get('/dashboard', (req, res) => DashboardController.issDashboard(req, res));
+router.get('/iss', (req, res) => DashboardController.issDashboard(req, res));
 router.get('/jwst', (req, res) => res.render('jwst', { title: 'JWST Gallery', page: 'jwst' }));
 router.get('/osdr', osdrListValidator, (req, res) => OsdrController.index(req, res));
 router.get('/astro', (req, res) => res.render('astro', { title: 'Astro Events', page: 'astro' }));
+router.get('/legacy', (req, res) => LegacyController.index(req, res));
 
 // API: Proxy to rust_iss
 router.get('/api/iss/last', (req, res) => ProxyController.last(req, res));
@@ -31,6 +33,9 @@ router.get('/api/jwst/feed', jwstFeedValidator, (req, res) => DashboardControlle
 
 // API: Astro events
 router.get('/api/astro/events', astroEventsValidator, (req, res) => AstroController.events(req, res));
+
+// API: Legacy telemetry data
+router.get('/api/legacy/data', (req, res) => LegacyController.getData(req, res));
 
 // CMS pages
 router.get('/page/:slug', (req, res) => CmsController.page(req, res));

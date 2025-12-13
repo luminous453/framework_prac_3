@@ -14,13 +14,13 @@
     <!-- Header -->
     <div class="fade-in mb-4">
       <h1 class="display-4 text-white mb-2">
-        🧬 NASA OSDR Datasets
+        NASA OSDR Datasets
       </h1>
       <p class="text-white-50">Открытая научная база данных космических исследований</p>
     </div>
     <div class="card fade-in">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="m-0">📊 Datasets</h5>
+        <h5 class="m-0">Datasets</h5>
         <div>
           <small class="text-white-50 me-3">Источник: <%= src %></small>
           <button class="btn btn-sm btn-light" onclick="osdrTable.reset()">
@@ -70,10 +70,10 @@
             </div>
             <div>
               <button class="btn btn-sm btn-outline-secondary" onclick="osdrTable.export('csv')">
-                📥 CSV
+                CSV
               </button>
               <button class="btn btn-sm btn-outline-secondary" onclick="osdrTable.export('json')">
-                📥 JSON
+                JSON
               </button>
             </div>
           </div>
@@ -112,7 +112,7 @@
                     <td>
                       <% if (item.rest_url) { %>
                         <a href="<%= item.rest_url %>" target="_blank" rel="noopener" class="btn btn-sm btn-primary">
-                          🔗 View
+                          View
                         </a>
                       <% } else { %>
                         <span class="text-muted">—</span>
