@@ -17,7 +17,10 @@ router.get('/', (req, res) => res.redirect('/dashboard'));
 
 // Dashboard pages
 router.get('/dashboard', (req, res) => DashboardController.index(req, res));
+router.get('/iss', (req, res) => res.render('iss', { title: 'ISS Monitoring', page: 'iss' }));
+router.get('/jwst', (req, res) => res.render('jwst', { title: 'JWST Gallery', page: 'jwst' }));
 router.get('/osdr', osdrListValidator, (req, res) => OsdrController.index(req, res));
+router.get('/astro', (req, res) => res.render('astro', { title: 'Astro Events', page: 'astro' }));
 
 // API: Proxy to rust_iss
 router.get('/api/iss/last', (req, res) => ProxyController.last(req, res));

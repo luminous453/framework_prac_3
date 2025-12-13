@@ -24,6 +24,7 @@ class OsdrController {
         title: 'OSDR Data',
         items: items,
         src: url,
+        page: 'osdr'
       });
     } catch (error) {
       console.error('[OSDR] Error:', error);

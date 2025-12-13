@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - Astronomical Events</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <%- include('partials/navbar', {page: 'astro'}) %>
+
+  <div class="container py-4">
+    <!-- Header -->
+    <div class="fade-in mb-4">
+      <h1 class="display-4 text-white mb-2">
+        🌟 Астрономические события
+      </h1>
+      <p class="text-white-50">Предстоящие космические явления по всему миру</p>
+    </div>
+
+    <!-- Location & Filters -->
+    <div class="card fade-in mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">📍 Настройки локации</h5>
+      </div>
+      <div class="card-body">
+        <div class="filter-group">
+          <div class="filter-item">
+            <label class="filter-label" for="latitude">Широта</label>
+            <input type="number" step="0.0001" id="latitude" class="filter-input" value="55.7558" placeholder="55.7558">
+          </div>
+
+          <div class="filter-item">
+            <label class="filter-label" for="longitude">Долгота</label>
+            <input type="number" step="0.0001" id="longitude" class="filter-input" value="37.6176" placeholder="37.6176">
+          </div>
+
+          <div class="filter-item">
+            <label class="filter-label" for="days">Дней вперёд</label>
+            <input type="number" min="1" max="30" id="days" class="filter-input" value="7">
+          </div>
+
+          <div class="filter-item">
+            <button class="btn btn-primary w-100" onclick="loadEvents()" style="margin-top: 2rem;">
+              🔍 Загрузить события
+            </button>
+          </div>
+
+          <div class="filter-item">
+            <button class="btn btn-success w-100" onclick="getCurrentLocation()" style="margin-top: 2rem;">
+              📍 Моя локация
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <strong>Популярные города:</strong>
+          <button class="btn btn-sm btn-outline-secondary ms-2" onclick="setLocation(55.7558, 37.6176)">Москва</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="setLocation(59.9343, 30.3351)">Санкт-Петербург</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="setLocation(40.7128, -74.0060)">Нью-Йорк</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="setLocation(51.5074, -0.1278)">Лондон</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="setLocation(35.6762, 139.6503)">Токио</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Events Table -->
+    <div class="card fade-in">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">📅 События</h5>
+        <button class="btn btn-sm btn-light" onclick="astroTable.reset()">
+          Сбросить фильтры
+        </button>
+      </div>
+      <div class="card-body">
+        <!-- Filters -->
+        <div class="filter-panel">
+          <div class="filter-group">
+            <div class="filter-item">
+              <label class="filter-label" for="search">Поиск</label>
+              <input type="text" id="search" class="filter-input" placeholder="Поиск по объекту, событию...">
+            </div>
+
+            <div class="filter-item">
+              <label class="filter-label" for="eventType">Тип события</label>
+              <select id="eventType" class="filter-select">
+                <option value="">Все</option>
+              </select>
+            </div>
+
+            <div class="filter-item">
+              <label class="filter-label" for="objectType">Объект</label>
+              <select id="objectType" class="filter-select">
+                <option value="">Все</option>
+              </select>
+            </div>
+
+            <div class="filter-item">
+              <button class="btn btn-primary w-100" onclick="astroTable.applyFilters()" style="margin-top: 2rem;">
+                Применить
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 text-muted small" id="table-count">
+            Показано: 0 из 0
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="astroTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Объект</th>
+                <th>Событие</th>
+                <th>Дата и время (UTC)</th>
+                <th>Дополнительно</th>
+              </tr>
+            </thead>
+            <tbody id="astroTableBody">
+              <tr>
+                <td colspan="5" class="text-center text-muted">
+                  <div class="py-4">
+                    <p>Нажмите "Загрузить события" для получения данных</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Raw JSON -->
+        <details class="mt-3">
+          <summary style="cursor:pointer;" class="fw-bold">Полный JSON ответ</summary>
+          <pre id="rawJson" class="bg-light rounded p-3 mt-2 small" style="max-height:400px;overflow:auto;"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/table-filter.js"></script>
+  
+  <script>
+  let astroTable;
+  let allEvents = [];
+
+  document.addEventListener('DOMContentLoaded', function() {
+    astroTable = new TableFilter('astroTable', {
+      searchInputId: 'search'
+    });
+  });
+
+  function setLocation(lat, lon) {
+    document.getElementById('latitude').value = lat;
+    document.getElementById('longitude').value = lon;
+  }
+
+  function getCurrentLocation() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocation(position.coords.latitude.toFixed(4), position.coords.longitude.toFixed(4));
+          loadEvents();
+        },
+        (error) => {
+          alert('Не удалось получить геолокацию: ' + error.message);
+        }
+      );
+    } else {
+      alert('Геолокация не поддерживается вашим браузером');
+    }
+  }
+
+  async function loadEvents() {
+    const lat = document.getElementById('latitude').value;
+    const lon = document.getElementById('longitude').value;
+    const days = document.getElementById('days').value;
+
+    if (!lat || !lon) {
+      alert('Укажите широту и долготу');
+      return;
+    }
+
+    const tbody = document.getElementById('astroTableBody');
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" class="text-center">
+          <div class="loading"></div>
+          <div class="mt-2">Загрузка событий...</div>
+        </td>
+      </tr>
+    `;
+
+    try {
+      const params = new URLSearchParams({ lat, lon, days });
+      const response = await fetch(`/api/astro/events?${params}`);
+      const data = await response.json();
+
+      document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+
+      // Extract events from nested structure
+      const events = extractEvents(data);
+      allEvents = events;
+
+      if (events.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+              События не найдены для указанной локации и периода
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // Populate filters
+      populateFilters(events);
+
+      // Render table
+      renderTable(events);
+
+      document.getElementById('table-count').textContent = 
+        `Показано: ${events.length} из ${events.length}`;
+
+    } catch (error) {
+      console.error('Error loading events:', error);
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center text-danger py-4">
+            Ошибка загрузки: ${error.message}
+          </td>
+        </tr>
+      `;
+    }
+  }
+
+  function extractEvents(obj, events = []) {
+    if (!obj || typeof obj !== 'object') return events;
+
+    // Check if this object looks like an event
+    if ((obj.type || obj.event_type || obj.category) && 
+        (obj.name || obj.body || obj.object || obj.target)) {
+      events.push({
+        name: obj.name || obj.body || obj.object || obj.target || 'Unknown',
+        type: obj.type || obj.event_type || obj.category || obj.kind || 'Unknown',
+        time: obj.time || obj.date || obj.occursAt || obj.peak || obj.instant || '',
+        extra: obj.magnitude || obj.mag || obj.altitude || obj.note || obj.description || ''
+      });
+    }
+
+    // Recursively search
+    for (const value of Object.values(obj)) {
+      if (typeof value === 'object') {
+        extractEvents(value, events);
+      }
+    }
+
+    return events;
+  }
+
+  function populateFilters(events) {
+    // Get unique types and objects
+    const types = [...new Set(events.map(e => e.type))].sort();
+    const objects = [...new Set(events.map(e => e.name))].sort();
+
+    const typeSelect = document.getElementById('eventType');
+    const objectSelect = document.getElementById('objectType');
+
+    typeSelect.innerHTML = '<option value="">Все</option>' + 
+      types.map(t => `<option value="${t}">${t}</option>`).join('');
+
+    objectSelect.innerHTML = '<option value="">Все</option>' + 
+      objects.map(o => `<option value="${o}">${o}</option>`).join('');
+
+    // Add filter listeners
+    typeSelect.addEventListener('change', filterEvents);
+    objectSelect.addEventListener('change', filterEvents);
+  }
+
+  function filterEvents() {
+    const typeFilter = document.getElementById('eventType').value.toLowerCase();
+    const objectFilter = document.getElementById('objectType').value.toLowerCase();
+    const searchFilter = document.getElementById('search').value.toLowerCase();
+
+    const filtered = allEvents.filter(event => {
+      if (typeFilter && !event.type.toLowerCase().includes(typeFilter)) return false;
+      if (objectFilter && !event.name.toLowerCase().includes(objectFilter)) return false;
+      if (searchFilter) {
+        const text = `${event.name} ${event.type} ${event.extra}`.toLowerCase();
+        if (!text.includes(searchFilter)) return false;
+      }
+      return true;
+    });
+
+    renderTable(filtered);
+    document.getElementById('table-count').textContent = 
+      `Показано: ${filtered.length} из ${allEvents.length}`;
+  }
+
+  function renderTable(events) {
+    const tbody = document.getElementById('astroTableBody');
+    tbody.innerHTML = '';
+
+    events.forEach((event, index) => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${index + 1}</td>
+        <td><strong>${escapeHtml(event.name)}</strong></td>
+        <td><span class="badge bg-info">${escapeHtml(event.type)}</span></td>
+        <td class="date-cell" data-date="${event.time}">
+          <code>${event.time ? new Date(event.time).toLocaleString('ru-RU') : '—'}</code>
+        </td>
+        <td><small class="text-muted">${escapeHtml(String(event.extra))}</small></td>
+      `;
+      tbody.appendChild(row);
+    });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  </script>
+</body>
+</html>

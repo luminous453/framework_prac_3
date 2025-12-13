@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> - МКС Мониторинг</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <div class="container py-4">
+    <!-- Header -->
+    <div class="fade-in mb-4">
+      <h1 class="display-4 text-white mb-2">
+        <span class="live-indicator"></span>
+        Международная Космическая Станция
+      </h1>
+      <p class="text-white-50">Мониторинг положения и движения МКС в реальном времени</p>
+    </div>
+
+    <!-- Metrics -->
+    <div class="stats-grid fade-in">
+      <div class="metric-card">
+        <div class="metric-label">Скорость</div>
+        <div class="metric-value" id="iss-speed">— км/ч</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Высота</div>
+        <div class="metric-value" id="iss-altitude">— км</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Широта</div>
+        <div class="metric-value" id="iss-lat">—°</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Долгота</div>
+        <div class="metric-value" id="iss-lon">—°</div>
+      </div>
+    </div>
+
+    <!-- Map & Charts -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-8 slide-in-left">
+        <div class="card">
+          <div class="card-header">
+            <h5 class="mb-0">🌍 Текущее положение</h5>
+          </div>
+          <div class="card-body">
+            <div id="map" style="height: 500px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 slide-in-right">
+        <div class="card mb-3">
+          <div class="card-header">
+            <h5 class="mb-0">📈 Скорость</h5>
+          </div>
+          <div class="card-body">
+            <canvas id="speedChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h5 class="mb-0">📊 Высота</h5>
+          </div>
+          <div class="card-body">
+            <canvas id="altChart" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="card fade-in">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">📜 История позиций МКС</h5>
+        <button class="btn btn-sm btn-light" onclick="issTable.reset()">
+          <i class="bi bi-arrow-clockwise"></i> Сбросить фильтры
+        </button>
+      </div>
+      <div class="card-body">
+        <!-- Filters -->
+        <div class="filter-panel">
+          <div class="filter-group">
+            <div class="filter-item">
+              <label class="filter-label" for="search">Поиск</label>
+              <input type="text" id="search" class="filter-input" placeholder="Поиск по всем полям...">
+            </div>
+
+            <div class="filter-item">
+              <label class="filter-label" for="dateFrom">Дата с</label>
+              <input type="datetime-local" id="dateFrom" class="filter-input">
+            </div>
+
+            <div class="filter-item">
+              <label class="filter-label" for="dateTo">Дата по</label>
+              <input type="datetime-local" id="dateTo" class="filter-input">
+            </div>
+
+            <div class="filter-item">
+              <button class="btn btn-primary w-100" onclick="issTable.applyFilters()" style="margin-top: 2rem;">
+                Применить
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 text-muted small" id="table-count">
+            Показано: 0 из 0
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="issTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Дата и время</th>
+                <th>Широта</th>
+                <th>Долгота</th>
+                <th>Скорость (км/ч)</th>
+                <th>Высота (км)</th>
+                <th>Источник</th>
+              </tr>
+            </thead>
+            <tbody id="issTableBody">
+              <tr>
+                <td colspan="7" class="text-center text-muted">
+                  <div class="loading"></div>
+                  <div class="mt-2">Загрузка данных...</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/js/table-filter.js"></script>
+  
+  <script>
+  let issTable;
+  let map, marker, trail;
+  let speedChart, altChart;
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    // Initialize map
+    map = L.map('map').setView([0, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png', { 
+      attribution: '© OpenStreetMap',
+      noWrap: true 
+    }).addTo(map);
+
+    trail = L.polyline([], { color: '#667eea', weight: 3 }).addTo(map);
+    marker = L.marker([0, 0]).addTo(map);
+
+    // Initialize charts
+    const chartConfig = {
+      type: 'line',
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { display: false },
+          y: { beginAtZero: false }
+        }
+      }
+    };
+
+    speedChart = new Chart(document.getElementById('speedChart'), {
+      ...chartConfig,
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Скорость',
+          data: [],
+          borderColor: '#667eea',
+          backgroundColor: 'rgba(102, 126, 234, 0.1)',
+          fill: true,
+          tension: 0.4
+        }]
+      }
+    });
+
+    altChart = new Chart(document.getElementById('altChart'), {
+      ...chartConfig,
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Высота',
+          data: [],
+          borderColor: '#764ba2',
+          backgroundColor: 'rgba(118, 75, 162, 0.1)',
+          fill: true,
+          tension: 0.4
+        }]
+      }
+    });
+
+    // Initialize table filter
+    issTable = new TableFilter('issTable', {
+      searchInputId: 'search',
+      dateFromId: 'dateFrom',
+      dateToId: 'dateTo'
+    });
+
+    // Load data
+    await loadISSData();
+    await loadISSHistory();
+
+    // Auto-refresh every 15 seconds
+    setInterval(loadISSData, 15000);
+  });
+
+  async function loadISSData() {
+    try {
+      const response = await fetch('/api/iss/last');
+      const data = await response.json();
+
+      if (data.payload) {
+        const { latitude, longitude, velocity, altitude } = data.payload;
+
+        // Update metrics
+        document.getElementById('iss-speed').textContent = Number(velocity).toLocaleString() + ' км/ч';
+        document.getElementById('iss-altitude').textContent = Number(altitude).toLocaleString() + ' км';
+        document.getElementById('iss-lat').textContent = Number(latitude).toFixed(4) + '°';
+        document.getElementById('iss-lon').textContent = Number(longitude).toFixed(4) + '°';
+
+        // Update map
+        marker.setLatLng([latitude, longitude]);
+        marker.bindPopup(`МКС<br>Скорость: ${velocity} км/ч<br>Высота: ${altitude} км`);
+        map.setView([latitude, longitude], map.getZoom() || 3);
+
+        // Load trend for trail
+        const trendResponse = await fetch('/api/iss/trend?limit=100');
+        const trendData = await trendResponse.json();
+        
+        if (trendData.points && trendData.points.length > 0) {
+          const points = trendData.points.map(p => [p.lat, p.lon]);
+          trail.setLatLngs(points);
+
+          // Update charts
+          const labels = trendData.points.map(p => new Date(p.at).toLocaleTimeString());
+          const speeds = trendData.points.map(p => p.velocity);
+          const altitudes = trendData.points.map(p => p.altitude);
+
+          speedChart.data.labels = labels;
+          speedChart.data.datasets[0].data = speeds;
+          speedChart.update('none');
+
+          altChart.data.labels = labels;
+          altChart.data.datasets[0].data = altitudes;
+          altChart.update('none');
+        }
+      }
+    } catch (error) {
+      console.error('Error loading ISS data:', error);
+    }
+  }
+
+  async function loadISSHistory() {
+    try {
+      const response = await fetch('/api/iss/trend?limit=500');
+      const data = await response.json();
+
+      if (data.points && data.points.length > 0) {
+        const tbody = document.getElementById('issTableBody');
+        tbody.innerHTML = '';
+
+        data.points.reverse().forEach((point, index) => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${index + 1}</td>
+            <td class="date-cell" data-date="${point.at}">
+              ${new Date(point.at).toLocaleString('ru-RU')}
+            </td>
+            <td>${Number(point.lat).toFixed(4)}°</td>
+            <td>${Number(point.lon).toFixed(4)}°</td>
+            <td>${Number(point.velocity).toLocaleString()}</td>
+            <td>${Number(point.altitude).toLocaleString()}</td>
+            <td><span class="badge bg-success">WhereTheISS API</span></td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        // Update count
+        document.getElementById('table-count').textContent = 
+          `Показано: ${data.points.length} из ${data.points.length}`;
+      }
+    } catch (error) {
+      console.error('Error loading ISS history:', error);
+      document.getElementById('issTableBody').innerHTML = `
+        <tr><td colspan="7" class="text-center text-danger">Ошибка загрузки данных</td></tr>
+      `;
+    }
+  }
+  </script>
+</body>
+</html>
