@@ -20,37 +20,6 @@ class DashboardController {
     }
   }
 
-  async index(req, res) {
-    try {
-      // Fetch ISS data from Rust service
-      const iss = await this.getJson(`${this.rustBase}/last`);
-
-      const viewData = {
-        title: 'ISS/OSDR Dashboard',
-        iss: iss,
-        trend: [],
-        jw_gallery: [],
-        jw_observation_raw: [],
-        jw_observation_summary: [],
-        jw_observation_images: [],
-        jw_observation_files: [],
-        metrics: {
-          iss_speed: iss.payload?.velocity || null,
-          iss_alt: iss.payload?.altitude || null,
-          neo_total: 0,
-        },
-      };
-
-      res.render('dashboard', viewData);
-    } catch (error) {
-      console.error('[Dashboard] Error:', error);
-      res.status(500).render('error', {
-        title: 'Error',
-        message: 'Failed to load dashboard'
-      });
-    }
-  }
-
   async issDashboard(req, res) {
     try {
       res.render('iss', { 
