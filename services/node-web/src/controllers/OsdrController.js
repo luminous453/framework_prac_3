@@ -3,27 +3,15 @@ const axios = require('axios');
 class OsdrController {
   constructor() {
     this.rustBase = process.env.RUST_BASE || 'http://rust_iss:3000';
+    this.cachedData = null;
+    this.cacheTime = null;
+    this.cacheDuration = 5 * 60 * 1000;
   }
 
   async index(req, res) {
     try {
-      const limit = req.query.limit || '20';
-      const url = `${this.rustBase}/osdr/list?limit=${limit}`;
-
-      const response = await axios.get(url, {
-        timeout: 5000,
-      }).catch(() => ({ data: { items: [] } }));
-
-      const data = response.data || { items: [] };
-      let items = data.items || [];
-
-      // Flatten OSDR data structure (ported from PHP)
-      items = this.flattenOsdr(items);
-
       res.render('osdr', {
         title: 'OSDR Data',
-        items: items,
-        src: url,
         page: 'osdr'
       });
     } catch (error) {
@@ -95,6 +83,64 @@ class OsdrController {
     }
 
     return false;
+  }
+
+  async getAllData() {
+    const now = Date.now();
+    if (this.cachedData && this.cacheTime && (now - this.cacheTime < this.cacheDuration)) {
+      console.log('[OSDR API] Using cached data');
+      return this.cachedData;
+    }
+
+    console.log('[OSDR API] Fetching fresh data from Rust...');
+    const url = `${this.rustBase}/osdr/list?limit=100`;
+
+    const response = await axios.get(url, {
+      timeout: 10000,
+    }).catch(() => ({ data: { items: [] } }));
+
+    const data = response.data || { items: [] };
+    let items = data.items || [];
+
+    console.log(`[OSDR API] Rust returned ${items.length} items`);
+
+    items = this.flattenOsdr(items);
+    
+    console.log(`[OSDR API] After flatten: ${items.length} items`);
+
+    this.cachedData = items;
+    this.cacheTime = now;
+
+    return items;
+  }
+
+  async apiList(req, res) {
+    try {
+      const limit = parseInt(req.query.limit) || 25;
+      const page = parseInt(req.query.page) || 1;
+      const offset = (page - 1) * limit;
+
+      const allItems = await this.getAllData();
+      
+      const paginatedItems = allItems.slice(offset, offset + limit);
+      
+      console.log(`[OSDR API] Sending ${paginatedItems.length} items (limit: ${limit}, page: ${page}, offset: ${offset})`);
+
+      res.json({
+        success: true,
+        items: paginatedItems,
+        page: page,
+        limit: limit,
+        total: allItems.length
+      });
+    } catch (error) {
+      console.error('[OSDR API] Error:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message,
+        items: []
+      });
+    }
   }
 }
 

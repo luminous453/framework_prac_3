@@ -37,6 +37,9 @@ router.get('/api/astro/events', astroEventsValidator, (req, res) => AstroControl
 // API: Legacy telemetry data
 router.get('/api/legacy/data', (req, res) => LegacyController.getData(req, res));
 
+// API: OSDR list
+router.get('/api/osdr/list', (req, res) => OsdrController.apiList(req, res));
+
 // CMS pages
 router.get('/page/:slug', (req, res) => CmsController.page(req, res));
 
