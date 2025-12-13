@@ -163,10 +163,30 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        animation: {
+          duration: 750,
+          easing: 'easeInOutQuart'
+        },
+        plugins: { 
+          legend: { display: false },
+          tooltip: { enabled: true }
+        },
         scales: {
           x: { display: false },
-          y: { beginAtZero: false }
+          y: { 
+            beginAtZero: false,
+            ticks: {
+              color: '#fff',
+              font: { size: 11 }
+            },
+            grid: {
+              color: 'rgba(255, 255, 255, 0.1)'
+            }
+          }
+        },
+        interaction: {
+          intersect: false,
+          mode: 'index'
         }
       }
     };
@@ -176,12 +196,16 @@
       data: {
         labels: [],
         datasets: [{
-          label: 'Скорость',
+          label: 'Скорость (км/ч)',
           data: [],
           borderColor: '#667eea',
-          backgroundColor: 'rgba(102, 126, 234, 0.1)',
+          backgroundColor: 'rgba(102, 126, 234, 0.2)',
           fill: true,
-          tension: 0.4
+          tension: 0.4,
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointBackgroundColor: '#667eea'
         }]
       }
     });
@@ -191,12 +215,16 @@
       data: {
         labels: [],
         datasets: [{
-          label: 'Высота',
+          label: 'Высота (км)',
           data: [],
           borderColor: '#764ba2',
-          backgroundColor: 'rgba(118, 75, 162, 0.1)',
+          backgroundColor: 'rgba(118, 75, 162, 0.2)',
           fill: true,
-          tension: 0.4
+          tension: 0.4,
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          pointBackgroundColor: '#764ba2'
         }]
       }
     });
@@ -239,26 +267,50 @@
         marker.bindPopup(`МКС<br>Скорость: ${velocity} км/ч<br>Высота: ${altitude} км`);
         map.setView([latitude, longitude], map.getZoom() || 3);
 
-        // Load trend for trail
+        // Load trend for trail  
         const trendResponse = await fetch('/api/iss/trend?limit=100');
         const trendData = await trendResponse.json();
         
-        if (trendData.points && trendData.points.length > 0) {
-          const points = trendData.points.map(p => [p.lat, p.lon]);
-          trail.setLatLngs(points);
+        console.log('Trend data:', trendData);
+        
+        // Check if trend data exists and has the right format
+        if (trendData && typeof trendData === 'object') {
+          // Update trail on map
+          if (trendData.from_lat && trendData.from_lon && trendData.to_lat && trendData.to_lon) {
+            const points = [
+              [trendData.from_lat, trendData.from_lon],
+              [trendData.to_lat, trendData.to_lon]
+            ];
+            trail.setLatLngs(points);
+          }
 
-          // Update charts
-          const labels = trendData.points.map(p => new Date(p.at).toLocaleTimeString());
-          const speeds = trendData.points.map(p => p.velocity);
-          const altitudes = trendData.points.map(p => p.altitude);
+          // Update charts with current velocity and altitude
+          if (velocity && altitude) {
+            // Keep history of last 20 points
+            if (!window.issHistory) {
+              window.issHistory = { speeds: [], altitudes: [], times: [] };
+            }
+            
+            const now = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            window.issHistory.speeds.push(parseFloat(velocity));
+            window.issHistory.altitudes.push(parseFloat(altitude));
+            window.issHistory.times.push(now);
+            
+            // Keep only last 20 points
+            if (window.issHistory.speeds.length > 20) {
+              window.issHistory.speeds.shift();
+              window.issHistory.altitudes.shift();
+              window.issHistory.times.shift();
+            }
 
-          speedChart.data.labels = labels;
-          speedChart.data.datasets[0].data = speeds;
-          speedChart.update('none');
+            speedChart.data.labels = window.issHistory.times;
+            speedChart.data.datasets[0].data = window.issHistory.speeds;
+            speedChart.update();
 
-          altChart.data.labels = labels;
-          altChart.data.datasets[0].data = altitudes;
-          altChart.update('none');
+            altChart.data.labels = window.issHistory.times;
+            altChart.data.datasets[0].data = window.issHistory.altitudes;
+            altChart.update();
+          }
         }
       }
     } catch (error) {
